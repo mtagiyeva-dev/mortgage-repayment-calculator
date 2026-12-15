@@ -1,211 +1,49 @@
-// Get HTML Elements
 const form = document.getElementById("mortgageForm");
 
-const amount = document.getElementById("amount");
-const years = document.getElementById("years");
-const rate = document.getElementById("rate");
+form.addEventListener("submit", function (e) {
+    e.preventDefault();
 
-const emptyResult = document.getElementById("emptyResult");
-const calculatedResult = document.getElementById("calculatedResult");
+    const amount = Number(document.getElementById("amount").value);
+    const term = Number(document.getElementById("term").value);
+    const rate = Number(document.getElementById("rate").value);
 
-const monthlyResult = document.getElementById("monthlyResult");
-const totalResult = document.getElementById("totalResult");
+    const type = document.querySelector('input[name="type"]:checked');
 
-
-// Show Error Messages
-function showError(input, message) {
-
-    const error = document.getElementById(input.id + "Error");
-
-    error.textContent = message;
-
-    input.parentElement.classList.add("invalid");
-}
-
-
-// Clear Error Messages
-function clearErrors() {
-
-    document.querySelectorAll(".error").forEach(error => {
-        error.textContent = "";
-    });
-
-    document.querySelectorAll(".input-box").forEach(box => {
-        box.classList.remove("invalid");
-    });
-}
-
-
-// Format Money
-function formatMoney(value) {
-
-    return new Intl.NumberFormat("en-GB", {
-        style: "currency",
-        currency: "GBP"
-    }).format(value);
-
-}
-
-
-// Form Submit Event
-form.addEventListener("submit", function(event) {
-
-    event.preventDefault();
-
-    clearErrors();
-
-    // Get Input Values
-    const mortgageAmount = Number(amount.value);
-    const mortgageYears = Number(years.value);
-    const interestRate = Number(rate.value);
-
-    const selectedType = document.querySelector(
-        'input[name="mortgageType"]:checked'
-    );
-
-    let isValid = true;
-
-
-    // Validate Mortgage Amount
-    if (
-        amount.value.trim() === "" ||
-        !Number.isFinite(mortgageAmount) ||
-        mortgageAmount <= 0
-    ) {
-
-        showError(amount, "Enter a valid mortgage amount");
-
-        isValid = false;
-    }
-
-
-    // Validate Mortgage Term
-    if (
-        years.value.trim() === "" ||
-        !Number.isInteger(mortgageYears) ||
-        mortgageYears <= 0
-    ) {
-
-        showError(years, "Enter a valid mortgage term");
-
-        isValid = false;
-    }
-
-
-    // Validate Interest Rate
-    if (
-        rate.value.trim() === "" ||
-        !Number.isFinite(interestRate) ||
-        interestRate < 0
-    ) {
-
-        showError(rate, "Enter a valid interest rate");
-
-        isValid = false;
-    }
-
-
-    // Validate Mortgage Type
-    const typeError = document.getElementById("typeError");
-
-    if (!selectedType) {
-
-        typeError.textContent = "Select a mortgage type";
-
-        isValid = false;
-    }
-
-
-    // Stop Calculation If Form Is Invalid
-    if (!isValid) {
-
-        calculatedResult.hidden = true;
-        emptyResult.hidden = false;
-
-        const firstInvalid = form.querySelector(".invalid input");
-
-        if (firstInvalid) {
-            firstInvalid.focus();
-        } else if (!selectedType) {
-            document.querySelector('input[name="mortgageType"]').focus();
-        }
-
+    if (!amount || !term || rate < 0 || !type) {
+        alert("Zəhmət olmasa bütün xanaları düzgün doldurun!");
         return;
     }
 
+    const months = term * 12;
+    const monthlyRate = rate / 100 / 12;
 
-    // Calculate Monthly Interest Rate
-    const monthlyRate = interestRate / 100 / 12;
+    let monthly;
+    let total;
 
-    // Calculate Number Of Payments
-    const numberOfPayments = mortgageYears * 12;
+    if (type.value === "repayment") {
+        monthly = monthlyRate === 0
+            ? amount / months
+            : amount * monthlyRate /
+              (1 - Math.pow(1 + monthlyRate, -months));
 
-    let monthlyPayment;
-
-
-    // Repayment Calculation
-    if (selectedType.value === "repayment") {
-
-        if (monthlyRate === 0) {
-
-            monthlyPayment = mortgageAmount / numberOfPayments;
-
-        } else {
-
-            monthlyPayment =
-                mortgageAmount *
-                monthlyRate /
-                (1 - Math.pow(
-                    1 + monthlyRate,
-                    -numberOfPayments
-                ));
-
-        }
-
+        total = monthly * months;
+    } else {
+        monthly = amount * monthlyRate;
+        total = monthly * months + amount;
     }
 
+    document.getElementById("monthlyPayment").textContent =
+        "£" + monthly.toFixed(2);
 
-    // Interest Only Calculation
-    else {
+    document.getElementById("totalPayment").textContent =
+        "£" + total.toFixed(2);
 
-        monthlyPayment = mortgageAmount * monthlyRate;
-
-    }
-
-
-    // Calculate Total Repayment
-    let totalPayment = monthlyPayment * numberOfPayments;
-
-    if (selectedType.value === "interest") {
-
-        totalPayment += mortgageAmount;
-
-    }
-
-
-    // Display Results
-    monthlyResult.textContent = formatMoney(monthlyPayment);
-
-    totalResult.textContent = formatMoney(totalPayment);
-
-
-    // Show Calculated Results
-    emptyResult.hidden = true;
-
-    calculatedResult.hidden = false;
-
+    document.getElementById("emptyResult").style.display = "none";
+    document.getElementById("completedResult").style.display = "block";
 });
 
-
-// Clear All Button
-document.getElementById("clearBtn").addEventListener("click", function() {
-
+document.getElementById("clear").addEventListener("click", function () {
     form.reset();
-
-    clearErrors();
-
-    emptyResult.hidden = false;
-
-    calculatedResult.hidden = true;
-
+    document.getElementById("emptyResult").style.display = "block";
+    document.getElementById("completedResult").style.display = "none";
 });
